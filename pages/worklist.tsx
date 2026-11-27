@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import NavBar from '../components/layout/NavBar';
+import { normalizeHmsSex, requestHmsLookup } from '../utils/hmsBridge';
 import * as XLSX from 'xlsx';
 import { FiClock, FiPlus, FiEdit2, FiCheckCircle, FiXCircle, FiChevronLeft, FiChevronRight, FiSearch, FiSlash, FiRotateCcw, FiMoreVertical, FiCalendar, FiRefreshCw, FiDownload, FiPrinter, FiCopy, FiShare2, FiCheck, FiFileText, FiChevronDown, FiChevronUp, FiCheckSquare } from 'react-icons/fi';
 import { DEFAULT_REQUISITION_ORDERS } from './api/settings/index';
@@ -615,12 +616,66 @@ export default function AppointmentPage() {
             patientAge: data.patientAge !== undefined && data.patientAge !== null ? String(data.patientAge) : (prev.patientAge || ''),
             patientSex: data.patientSex || prev.patientSex || '',
           }));
+          return;
         }
+      }
+
+      // No existing IRLog record — fall back to InstaHMS via browser extension
+      const hms = await requestHmsLookup(cleanId);
+      if (hms) {
+        const sex = normalizeHmsSex(hms.gender);
+        setFormState(prev => ({
+          ...prev,
+          patientID: hms.mrn || prev.patientID,
+          patientName: hms.patientName || prev.patientName || '',
+          patientAge: hms.age !== undefined && hms.age !== null && hms.age !== '' ? String(hms.age) : (prev.patientAge || ''),
+          patientSex: sex || prev.patientSex || '',
+        }));
       }
     } catch (err) {
       console.error('Patient lookup failed:', err);
     }
   };
+
+  // Listen for "Send to IRLog" push prefill from the InstaHMS browser extension
+  useEffect(() => {
+    const handlePrefill = (event: MessageEvent) => {
+      if (event.source !== window || event.origin !== window.location.origin) return;
+      if (event.data?.type !== 'IRLOG_HMS_PREFILL' || !event.data?.payload) return;
+
+      const hms = event.data.payload as {
+        mrn?: string;
+        patientName?: string;
+        age?: string | number;
+        gender?: string;
+      };
+      const sex = normalizeHmsSex(hms.gender);
+      const todayKey = new Date().toISOString().slice(0, 10);
+
+      setEditingItem(null);
+      setFormState({
+        patientID: hms.mrn || '',
+        patientName: hms.patientName || '',
+        patientAge: hms.age !== undefined && hms.age !== null && hms.age !== '' ? String(hms.age) : '',
+        patientSex: sex,
+        procedureName: '',
+        modality: '',
+        appointmentTime: '',
+        dateScheduled: todayKey,
+        notes: '',
+        patientType: '',
+        ward: '',
+      });
+      setShowProcedureDropdown(false);
+      setProcedureDropdownIndex(-1);
+      setApptModalMode('create');
+      setShowApptModal(true);
+    };
+
+    window.addEventListener('message', handlePrefill);
+    window.postMessage({ type: 'IRLOG_READY_FOR_PREFILL' }, window.location.origin);
+    return () => window.removeEventListener('message', handlePrefill);
+  }, []);
 
   // Helper to check if a date string YYYY-MM-DD is a specific or weekly holiday
   const getHolidayForDate = useCallback((dateKey: string): HolidayItem | undefined => {

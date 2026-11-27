@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { FiClock } from 'react-icons/fi';
+import { normalizeHmsSex, openPacsForMrn, requestHmsLookup } from '../../utils/hmsBridge';
 
 const defaultForm = {
   procedureID: '',
@@ -296,7 +297,21 @@ export default function ProcedureLogModal({ open, onClose, onSave, onDelete, ini
             patientAge: data.patientAge !== undefined && data.patientAge !== null ? String(data.patientAge) : (f.patientAge || ''),
             patientSex: data.patientSex || f.patientSex || '',
           }));
+          return;
         }
+      }
+
+      // No existing IRLog record — fall back to InstaHMS via browser extension
+      const hms = await requestHmsLookup(patientID);
+      if (hms) {
+        const sex = normalizeHmsSex(hms.gender);
+        setForm((f: any) => ({
+          ...f,
+          patientID: hms.mrn || f.patientID,
+          patientName: hms.patientName || f.patientName || '',
+          patientAge: hms.age !== undefined && hms.age !== null && hms.age !== '' ? String(hms.age) : (f.patientAge || ''),
+          patientSex: sex || f.patientSex || '',
+        }));
       }
     } catch (err) {
       console.error('Error fetching patient details:', err);
@@ -482,7 +497,19 @@ export default function ProcedureLogModal({ open, onClose, onSave, onDelete, ini
               <div className="form-group">
                 <label className="form-label">Patient ID</label>
                 {(viewOnly && !isEditing) ? (
-                  <div className="form-input bg-gray-50">{form?.patientID}</div>
+                  <div className="flex items-center gap-2">
+                    <div className="form-input bg-gray-50 flex-1">{form?.patientID}</div>
+                    {form?.patientID && (
+                      <button
+                        type="button"
+                        onClick={() => openPacsForMrn(String(form.patientID))}
+                        className="px-3 py-2 rounded text-xs font-medium bg-blue-700 text-white hover:bg-blue-800 whitespace-nowrap"
+                        title="Open studies in Medsynapse PACS"
+                      >
+                        PACS
+                      </button>
+                    )}
+                  </div>
                 ) : (
                   <input 
                     name="patientID" 

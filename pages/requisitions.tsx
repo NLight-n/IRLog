@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/router';
 import NavBar from '../components/layout/NavBar';
+import { normalizeHmsSex, requestHmsLookup } from '../utils/hmsBridge';
 import { useTheme } from '../lib/theme/ThemeContext';
 import { useAppSettings } from './_app';
 import BottomSheetModal from '../components/common/BottomSheetModal';
@@ -389,7 +390,21 @@ export default function RequisitionsPage() {
             patientSex: prev.patientSex || p.patientSex || '',
             patientType: prev.patientType || p.status || 'IP',
           }));
+          return;
         }
+      }
+
+      // No existing IRLog record — fall back to InstaHMS via browser extension
+      const hms = await requestHmsLookup(trimmed);
+      if (hms) {
+        const sex = normalizeHmsSex(hms.gender);
+        setFormData(prev => ({
+          ...prev,
+          hospitalID: hms.mrn || prev.hospitalID,
+          patientName: prev.patientName || hms.patientName || '',
+          patientAge: prev.patientAge || (hms.age !== undefined && hms.age !== null && hms.age !== '' ? String(hms.age) : ''),
+          patientSex: prev.patientSex || sex || '',
+        }));
       }
     } catch {}
   };
