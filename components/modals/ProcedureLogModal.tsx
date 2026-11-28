@@ -503,7 +503,18 @@ export default function ProcedureLogModal({ open, onClose, onSave, onDelete, ini
                       <button
                         type="button"
                         onClick={() => openPacsForMrn(String(form.patientID))}
-                        className="px-3 py-2 rounded text-xs font-medium bg-blue-700 text-white hover:bg-blue-800 whitespace-nowrap"
+                        style={{
+                          backgroundColor: '#1e40af',
+                          color: '#ffffff',
+                          border: 'none',
+                          borderRadius: '4px',
+                          padding: '4px 10px',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          lineHeight: 1.4,
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap',
+                        }}
                         title="Open studies in Medsynapse PACS"
                       >
                         PACS

@@ -92,7 +92,7 @@ function ProcedureLogPage() {
   const [timeFormat, setTimeFormat] = useState('24hr');
   const { appHeading, appSubheading, appLogo } = useAppSettings();
   const navbarRef = useRef<HTMLDivElement>(null);
-  const [navbarHeight, setNavbarHeight] = useState(0);
+  const [navbarHeight, setNavbarHeight] = useState(64);
 
   function formatDate(dateStr: string) {
     if (!dateStr) return '';
@@ -172,12 +172,24 @@ function ProcedureLogPage() {
     updateNavbarHeight();
     window.addEventListener('resize', updateNavbarHeight);
     router.events?.on('routeChangeComplete', updateNavbarHeight);
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && navbarRef.current) {
+      ro = new ResizeObserver(() => {
+        if (navbarRef.current) {
+          setNavbarHeight(navbarRef.current.offsetHeight);
+        }
+      });
+      ro.observe(navbarRef.current);
+    }
+
     return () => {
       window.removeEventListener('resize', updateNavbarHeight);
       router.events?.off('routeChangeComplete', updateNavbarHeight);
+      if (ro) ro.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [router.events]);
+  }, [router.events, session]);
 
   // Re-measure navbar height after main content changes
   useEffect(() => {
