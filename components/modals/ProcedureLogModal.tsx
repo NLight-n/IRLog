@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { FiClock } from 'react-icons/fi';
-import { normalizeHmsSex, openPacsForMrn, requestHmsLookup } from '../../utils/hmsBridge';
+import { normalizeHmsSex, requestHmsLookup } from '../../utils/hmsBridge';
 import PacsLinksField, { PacsLinkItem } from '../common/PacsLinksField';
 
 const defaultForm = {
@@ -502,30 +502,7 @@ export default function ProcedureLogModal({ open, onClose, onSave, onDelete, ini
               <div className="form-group">
                 <label className="form-label">Patient ID</label>
                 {(viewOnly && !isEditing) ? (
-                  <div className="flex items-center gap-2">
-                    <div className="form-input bg-gray-50 flex-1">{form?.patientID}</div>
-                    {form?.patientID && (
-                      <button
-                        type="button"
-                        onClick={() => openPacsForMrn(String(form.patientID))}
-                        style={{
-                          backgroundColor: '#1e40af',
-                          color: '#ffffff',
-                          border: 'none',
-                          borderRadius: '4px',
-                          padding: '4px 10px',
-                          fontSize: '12px',
-                          fontWeight: 600,
-                          lineHeight: 1.4,
-                          cursor: 'pointer',
-                          whiteSpace: 'nowrap',
-                        }}
-                        title="Open studies in Medsynapse PACS"
-                      >
-                        PACS
-                      </button>
-                    )}
-                  </div>
+                  <div className="form-input bg-gray-50">{form?.patientID}</div>
                 ) : (
                   <input 
                     name="patientID" 
@@ -956,25 +933,26 @@ export default function ProcedureLogModal({ open, onClose, onSave, onDelete, ini
             </div>
             
             <div className="form-group">
-              <label className="form-label">Notes</label>
+              <PacsLinksField
+                mode="single"
+                inlineHeader={
+                  <label className="form-label" style={{ marginBottom: 0 }}>
+                    Notes
+                  </label>
+                }
+                placeholderLabel="Procedure PACS label (optional)"
+                value={form?.procedurePacsLink}
+                onChange={(procedurePacsLink) => setForm((f: any) => ({ ...f, procedurePacsLink }))}
+                readOnly={viewOnly && !isEditing}
+              />
               <textarea 
                 name="procedureNotesText" 
                 value={form?.procedureNotesText || ''} 
                 onChange={handleChange} 
                 className="form-textarea"
+                style={{ marginTop: 6 }}
                 placeholder="Enter procedure notes (optional)"
                 rows={3}
-              />
-            </div>
-
-            <div className="form-group">
-              <PacsLinksField
-                mode="single"
-                label="Procedure PACS Study Link"
-                placeholderLabel="e.g. DSA / Biopsy / Ablation"
-                value={form?.procedurePacsLink}
-                onChange={(procedurePacsLink) => setForm((f: any) => ({ ...f, procedurePacsLink }))}
-                readOnly={viewOnly && !isEditing}
               />
             </div>
 
@@ -982,7 +960,11 @@ export default function ProcedureLogModal({ open, onClose, onSave, onDelete, ini
               <div className="form-group">
                 <PacsLinksField
                   mode="multi"
-                  label="Pre-Procedure PACS Links (Appointment)"
+                  inlineHeader={
+                    <label className="form-label" style={{ marginBottom: 0 }}>
+                      Pre-Procedure PACS Links
+                    </label>
+                  }
                   placeholderLabel="e.g. CECT / MRI / PET-CT"
                   value={form?.preProcedurePacsLinks}
                   onChange={(preProcedurePacsLinks) => setForm((f: any) => ({ ...f, preProcedurePacsLinks }))}
@@ -992,27 +974,30 @@ export default function ProcedureLogModal({ open, onClose, onSave, onDelete, ini
             )}
             
             <div className="form-group">
-              <label className="form-label">Follow up</label>
-              {(viewOnly && !isEditing) ? (
-                <div className="form-input bg-gray-50 min-h-[2.5rem] whitespace-pre-line" style={{padding:'0.5rem 0.75rem'}}>{form?.followUp || '-'}</div>
-              ) : (
-                <input
-                  name="followUp"
-                  value={form?.followUp || ''}
-                  onChange={handleChange}
-                  className="form-input"
-                  placeholder="Enter follow up details (optional)"
-                />
-              )}
-              <div style={{ marginTop: 8 }}>
-                <PacsLinksField
-                  mode="multi"
-                  label="Follow-up PACS Links"
-                  placeholderLabel="e.g. 1-month CT / Follow-up USG"
-                  value={form?.followUpPacsLinks}
-                  onChange={(followUpPacsLinks) => setForm((f: any) => ({ ...f, followUpPacsLinks }))}
-                  readOnly={viewOnly && !isEditing}
-                />
+              <PacsLinksField
+                mode="multi"
+                inlineHeader={
+                  <label className="form-label" style={{ marginBottom: 0 }}>
+                    Follow up
+                  </label>
+                }
+                placeholderLabel="Follow-up PACS label (e.g. 1-month CT)"
+                value={form?.followUpPacsLinks}
+                onChange={(followUpPacsLinks) => setForm((f: any) => ({ ...f, followUpPacsLinks }))}
+                readOnly={viewOnly && !isEditing}
+              />
+              <div style={{ marginTop: 6 }}>
+                {(viewOnly && !isEditing) ? (
+                  <div className="form-input bg-gray-50 min-h-[2.5rem] whitespace-pre-line" style={{padding:'0.5rem 0.75rem'}}>{form?.followUp || '-'}</div>
+                ) : (
+                  <input
+                    name="followUp"
+                    value={form?.followUp || ''}
+                    onChange={handleChange}
+                    className="form-input"
+                    placeholder="Enter follow up details (optional)"
+                  />
+                )}
               </div>
             </div>
             

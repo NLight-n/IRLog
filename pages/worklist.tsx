@@ -484,6 +484,7 @@ export default function AppointmentPage() {
         displayOrder: p.displayOrder ?? 0,
         dateScheduled: p.dateScheduled ? p.dateScheduled : null,
         notes: p.notes || null,
+        pacsLinks: Array.isArray(p.pacsLinks) ? p.pacsLinks : null,
         dateAdded: p.dateAdded || null,
         procedureRequestId: p.procedureRequest?.id || null,
         procedureRequest: p.procedureRequest || null,

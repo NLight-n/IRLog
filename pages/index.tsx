@@ -9,6 +9,7 @@ import FilterBar from '../components/FilterBar';
 import UserProfileSidebar from '../components/modals/UserProfileSidebar';
 import { useAppSettings } from './_app';
 import * as XLSX from 'xlsx';
+import { FiLink } from 'react-icons/fi';
 import { usePWA } from '../lib/pwaContext';
 
 const DATE_FILTERS = [
@@ -535,6 +536,10 @@ function ProcedureLogPage() {
     const exportData = sorted.map(row => {
       const obj: any = {};
       visibleColumns.forEach((col: any) => {
+        if (col.key === 'procedurePacsLink') {
+          obj[columnMap[col.key]?.label || col.label || col.key] = row.procedurePacsLink?.url || '';
+          return;
+        }
         const renderFn = columnMap[col.key]?.render;
         const value = renderFn ? renderFn(row) : row[col.key];
         obj[columnMap[col.key]?.label || col.label || col.key] = extractText(value);
@@ -647,6 +652,30 @@ function ProcedureLogPage() {
     },
     modality: { label: 'Modality', render: p => p.modality },
     procedureName: { label: 'Procedure Name', render: p => <span className="font-medium" title={p.procedureName}>{p.procedureName}</span> },
+    procedurePacsLink: {
+      label: 'PACS Link',
+      render: p => {
+        const url = p.procedurePacsLink?.url;
+        if (!url) return null;
+        return (
+          <a
+            href={url}
+            target={url.startsWith('http://192.168.10.222/PACSStudyList#') ? undefined : '_blank'}
+            rel={url.startsWith('http://192.168.10.222/PACSStudyList#') ? undefined : 'noopener noreferrer'}
+            onClick={(e) => e.stopPropagation()}
+            title={p.procedurePacsLink?.label || 'Open in Medsynapse PACS'}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#1d4ed8',
+            }}
+          >
+            <FiLink size={15} />
+          </a>
+        );
+      },
+    },
     procedureDate: { label: 'Date', render: p => formatDate(p.procedureDate) },
     procedureTime: { label: 'Time', render: p => formatTime(p.procedureTime) },
     doneBy: { label: 'Done By', render: p => p.doneBy?.map((d: any) => d.physician?.name || '').join(', ') },
@@ -661,6 +690,45 @@ function ProcedureLogPage() {
     notes: { label: 'Notes', render: p => p.notes },
     followUp: { label: 'Follow-up', render: p => <span title={p.followUp}>{p.followUp}</span> },
     procedureCost: { label: 'Cost', render: p => p.procedureCost != null && p.procedureCost !== '' ? `${currency}${p.procedureCost}` : '-' },
+  };
+
+  const [hoveredColKey, setHoveredColKey] = useState<string | null>(null);
+  const [resizingColKey, setResizingColKey] = useState<string | null>(null);
+
+  const startColumnResize = (e: React.MouseEvent, colKey: string, initialWidth: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const startX = e.clientX;
+    const startW = initialWidth || 120;
+    let latestCols = columns;
+    setResizingColKey(colKey);
+
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      const nextWidth = Math.max(36, Math.round(startW + (moveEvent.clientX - startX)));
+      setColumns((prev: any[]) => {
+        latestCols = prev.map((c: any) => (c.key === colKey ? { ...c, width: nextWidth } : c));
+        return latestCols;
+      });
+    };
+
+    const onMouseUp = async () => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+      setResizingColKey(null);
+      try {
+        localStorage.setItem('irlog_cached_columns', JSON.stringify(latestCols));
+      } catch {}
+      try {
+        await fetch('/api/users/profile', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ columns: latestCols }),
+        });
+      } catch {}
+    };
+
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
   };
 
   if (status === 'loading' || loading) {
@@ -768,39 +836,94 @@ function ProcedureLogPage() {
                   }
                 }}
               >
-                <table ref={tableRef} className="table" style={{ minWidth: 1200 }}>
+                <table ref={tableRef} className="table" style={{ minWidth: 1200, tableLayout: 'fixed' }}>
                   <thead>
                     <tr>
-                      {columns.filter((col: any) => col && col.visible).map((col: any) => (
-                        <th
-                          key={col.key}
-                          style={{
-                            cursor: 'pointer',
-                            userSelect: 'none',
-                            ...((col.key === 'procedureName' || col.key === 'procedureNotes' || col.key === 'doneBy' || col.key === 'diagnosis') && { maxWidth: 220 }),
-                            ...(col.key === 'followUp' && { maxWidth: 180 }),
-                            ...(col.key === 'patientID' && { maxWidth: 80 }),
-                            ...(col.key === 'patientAgeSex' && { maxWidth: 60 }),
-                            ...(col.key === 'modality' && { maxWidth: 80 }),
-                            ...(col.key === 'patientStatus' && { maxWidth: 50 }),
-                          }}
-                          onClick={() => {
-                            if (sortColumn === col.key) {
-                              setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
-                            } else {
-                              setSortColumn(col.key);
-                              setSortDirection('asc');
-                            }
-                          }}
-                        >
-                          {columnMap[col.key]?.label || col.label}
-                          {sortColumn === col.key && (
-                            <span style={{ marginLeft: 4, fontSize: 12 }}>
-                              {sortDirection === 'asc' ? '▲' : '▼'}
+                      {columns.filter((col: any) => col && col.visible).map((col: any) => {
+                        const colWidth = col.width || (col.key === 'procedurePacsLink' ? 44 : 130);
+                        return (
+                          <th
+                            key={col.key}
+                            onMouseEnter={() => setHoveredColKey(col.key)}
+                            onMouseLeave={() => setHoveredColKey((prev) => (prev === col.key ? null : prev))}
+                            style={{
+                              position: 'relative',
+                              width: colWidth,
+                              minWidth: colWidth,
+                              maxWidth: colWidth,
+                              cursor: 'pointer',
+                              userSelect: 'none',
+                              overflow: 'visible',
+                              ...(col.key === 'procedurePacsLink' ? { textAlign: 'center', paddingLeft: 4, paddingRight: 4 } : {}),
+                            }}
+                            onClick={() => {
+                              if (sortColumn === col.key) {
+                                setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+                              } else {
+                                setSortColumn(col.key);
+                                setSortDirection('asc');
+                              }
+                            }}
+                          >
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                              {col.key === 'procedurePacsLink' ? (
+                                <FiLink size={14} title="Procedure PACS Link" />
+                              ) : (
+                                columnMap[col.key]?.label || col.label
+                              )}
+                              {sortColumn === col.key && (
+                                <span style={{ fontSize: 12 }}>
+                                  {sortDirection === 'asc' ? '▲' : '▼'}
+                                </span>
+                              )}
                             </span>
-                          )}
-                        </th>
-                      ))}
+                            <span
+                              onMouseDown={(e) => startColumnResize(e, col.key, colWidth)}
+                              onClick={(e) => e.stopPropagation()}
+                              title="Drag to resize column"
+                              style={{
+                                position: 'absolute',
+                                right: -3,
+                                top: 4,
+                                bottom: 4,
+                                width: 8,
+                                cursor: 'col-resize',
+                                userSelect: 'none',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                zIndex: 25,
+                              }}
+                            >
+                              {(hoveredColKey === col.key || resizingColKey === col.key) && (
+                                <span
+                                  style={{
+                                    width: 3,
+                                    height: '70%',
+                                    borderRadius: 2,
+                                    backgroundColor: resizingColKey === col.key ? '#3b82f6' : '#94a3b8',
+                                  }}
+                                />
+                              )}
+                            </span>
+                            {resizingColKey === col.key && (
+                              <span
+                                aria-hidden="true"
+                                style={{
+                                  position: 'absolute',
+                                  right: 0,
+                                  top: 0,
+                                  width: 2,
+                                  height: tableRef.current?.offsetHeight || 600,
+                                  backgroundColor: '#3b82f6',
+                                  pointerEvents: 'none',
+                                  zIndex: 30,
+                                }}
+                              />
+                            )}
+                          </th>
+                        );
+                      })}
                       {/* Ghost column for robust spacing - always present */}
                       <th className="ghost-col" aria-hidden="true" key="ghost-header" style={{ minWidth: 200, width: 200, maxWidth: 200 }}></th>
                     </tr>
@@ -813,20 +936,25 @@ function ProcedureLogPage() {
                         style={{ cursor: 'pointer' }}
                         className="hover:bg-accent-100 dark:hover:bg-accent-900 transition-colors"
                       >
-                        {columns.filter((col: any) => col && col.visible).map((col: any) => (
-                          <td
-                            key={col.key}
-                            style={{
-                              ...((col.key === 'procedureName' || col.key === 'procedureNotes' || col.key === 'doneBy' || col.key === 'diagnosis') && { maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }),
-                              ...(col.key === 'followUp' && { maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }),
-                              ...(col.key === 'patientID' && { maxWidth: 80 }),
-                              ...(col.key === 'patientAgeSex' && { maxWidth: 80 }),
-                              ...((col.key === 'patientStatus' || col.key === 'modality') && { maxWidth: 60 }),
-                            }}
-                          >
-                            {columnMap[col.key]?.render(p)}
-                          </td>
-                        ))}
+                        {columns.filter((col: any) => col && col.visible).map((col: any) => {
+                          const colWidth = col.width || (col.key === 'procedurePacsLink' ? 44 : 130);
+                          return (
+                            <td
+                              key={col.key}
+                              style={{
+                                width: colWidth,
+                                minWidth: colWidth,
+                                maxWidth: colWidth,
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                                ...(col.key === 'procedurePacsLink' ? { textAlign: 'center', paddingLeft: 4, paddingRight: 4 } : {}),
+                              }}
+                            >
+                              {columnMap[col.key]?.render(p)}
+                            </td>
+                          );
+                        })}
                         {/* Ghost cell for robust spacing - always present */}
                         <td className="ghost-col" aria-hidden="true" key={`ghost-${p.procedureID}`} style={{ minWidth: 200, width: 200, maxWidth: 200 }}></td>
                       </tr>

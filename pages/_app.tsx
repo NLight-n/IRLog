@@ -145,7 +145,12 @@ export default function MyApp({ Component, pageProps: { session, ...pageProps } 
         if (res.ok) {
           const data = await res.json();
           let userCols = Array.isArray(data.columns) ? data.columns : defaultColumns;
-          userCols = userCols.filter((uc: any) => defaultColumns.some(dc => dc.key === uc.key));
+          userCols = userCols
+            .filter((uc: any) => defaultColumns.some(dc => dc.key === uc.key))
+            .map((uc: any) => {
+              const def = defaultColumns.find(dc => dc.key === uc.key);
+              return { ...def, ...uc, width: uc.width || def?.width };
+            });
           const userColKeys = userCols.map((uc: any) => uc.key);
           const mergedCols = [
             ...userCols,
