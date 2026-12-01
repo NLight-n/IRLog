@@ -13,6 +13,7 @@ import { useTheme } from '../lib/theme/ThemeContext';
 import ProcedureLogModal from '../components/modals/ProcedureLogModal';
 import { useAppointmentsCount } from '../lib/appointmentsCountContext';
 import BottomSheetModal from '../components/common/BottomSheetModal';
+import PacsLinksField, { PacsLinkItem } from '../components/common/PacsLinksField';
 import { usePWA } from '../lib/pwaContext';
 
 type AppointmentItem = {
@@ -31,6 +32,7 @@ type AppointmentItem = {
   displayOrder: number;
   dateScheduled?: string | null;
   notes?: string | null;
+  pacsLinks?: PacsLinkItem[] | null;
   dateAdded?: string | null;
   procedureRequestId?: number | null;
   procedureRequest?: { id: number; status: string; referringConsultant?: string | null } | null;
@@ -327,6 +329,7 @@ export default function AppointmentPage() {
     notes: '',
     patientType: '' as 'IP' | 'OP' | '',
     ward: '',
+    pacsLinks: [] as PacsLinkItem[],
   });
 
   // Typable dropdown states
@@ -665,6 +668,7 @@ export default function AppointmentPage() {
         notes: '',
         patientType: '',
         ward: '',
+        pacsLinks: [],
       });
       setShowProcedureDropdown(false);
       setProcedureDropdownIndex(-1);
@@ -1100,6 +1104,7 @@ export default function AppointmentPage() {
       notes: '',
       patientType: '',
       ward: '',
+      pacsLinks: [],
     });
     setShowProcedureDropdown(false);
     setProcedureDropdownIndex(-1);
@@ -1126,6 +1131,7 @@ export default function AppointmentPage() {
       notes: item.notes || '',
       patientType: (item.patientType as 'IP' | 'OP' | '') || '',
       ward: item.ward || '',
+      pacsLinks: Array.isArray(item.pacsLinks) ? item.pacsLinks : [],
     });
     setShowProcedureDropdown(false);
     setProcedureDropdownIndex(-1);
@@ -1154,6 +1160,7 @@ export default function AppointmentPage() {
       notes: item.notes ? `[Refixed from ${origDateStr}] ${item.notes}` : `Refixed from ${origDateStr}`,
       patientType: (item.patientType as 'IP' | 'OP' | '') || '',
       ward: item.ward || '',
+      pacsLinks: Array.isArray(item.pacsLinks) ? item.pacsLinks : [],
     });
     setShowProcedureDropdown(false);
     setProcedureDropdownIndex(-1);
@@ -1175,6 +1182,7 @@ export default function AppointmentPage() {
       appointmentTime: formState.appointmentTime || null,
       dateScheduled: formState.dateScheduled ? new Date(`${formState.dateScheduled}T00:00:00`).toISOString() : new Date().toISOString(),
       notes: formState.notes || null,
+      pacsLinks: formState.pacsLinks,
       patientType: formState.patientType || null,
       ward: formState.patientType === 'IP' ? (formState.ward?.trim() || null) : null,
       status: apptModalMode === 'edit' && editingItem ? editingItem.status : 'Scheduled',
@@ -1598,6 +1606,8 @@ export default function AppointmentPage() {
           modality: item.modality || '',
           status: item.patientType || '',
           notes: item.notes || '',
+          preProcedurePacsLinks: Array.isArray(item.pacsLinks) ? item.pacsLinks : [],
+          workItemId: item.id,
           refPhysician: refDoc,
           procedureDate: item.dateScheduled ? formatDateKey(new Date(item.dateScheduled)) : formatDateKey(new Date()),
           procedureTime: item.appointmentTime || new Date().toTimeString().slice(0, 5),
@@ -2551,6 +2561,32 @@ export default function AppointmentPage() {
                                             <span style={{ wordBreak: 'break-word' }}>{item.notes}</span>
                                           </div>
                                         )}
+                                        {Array.isArray(item.pacsLinks) && item.pacsLinks.length > 0 && (
+                                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 2 }}>
+                                            {item.pacsLinks.map((lnk, idx) => (
+                                              <a
+                                                key={`${lnk.url}-${idx}`}
+                                                href={lnk.url}
+                                                target={lnk.url.startsWith('http://192.168.10.222/PACSStudyList#') ? undefined : '_blank'}
+                                                rel={lnk.url.startsWith('http://192.168.10.222/PACSStudyList#') ? undefined : 'noopener noreferrer'}
+                                                onClick={(e) => e.stopPropagation()}
+                                                style={{
+                                                  fontSize: 11,
+                                                  fontWeight: 600,
+                                                  color: '#1d4ed8',
+                                                  backgroundColor: '#eff6ff',
+                                                  border: '1px solid #bfdbfe',
+                                                  borderRadius: 4,
+                                                  padding: '1px 6px',
+                                                  textDecoration: 'none',
+                                                }}
+                                                title={lnk.url}
+                                              >
+                                                🔗 {lnk.label || 'PACS'}
+                                              </a>
+                                            ))}
+                                          </div>
+                                        )}
                                         {/* Bottom row: Left side shows added on date, Right side shows Copy & Share buttons */}
                                         <div style={{
                                           display: 'flex',
@@ -3156,6 +3192,16 @@ export default function AppointmentPage() {
                 style={{ padding: 8, border: '1px solid var(--color-gray-300)', borderRadius: 6, background: 'var(--color-white)', color: 'var(--color-gray-900)', resize: 'vertical' }}
               />
             </label>
+
+            {/* Pre-Procedure PACS Links */}
+            <div style={{ gridColumn: '1 / -1' }}>
+              <PacsLinksField
+                mode="multi"
+                label="Pre-Procedure PACS Links (CECT, MRI, PET-CT, etc.)"
+                value={formState.pacsLinks}
+                onChange={(pacsLinks) => setFormState(prev => ({ ...prev, pacsLinks }))}
+              />
+            </div>
 
             {/* Actions Footer */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gridColumn: '1 / -1', marginTop: 8 }}>

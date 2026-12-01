@@ -51,6 +51,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // Convert types as needed
     if (typeof data.patientAge === 'string') data.patientAge = parseInt(data.patientAge) || null;
     if (typeof data.procedureCost === 'string') data.procedureCost = parseFloat(data.procedureCost) || null;
+    if (data.workItemId !== undefined) {
+      data.workItemId = data.workItemId ? parseInt(String(data.workItemId), 10) || null : null;
+    }
     // Combine date and time into ISO string for procedureDate
     if (data.procedureDate && data.procedureTime) {
       data.procedureDate = new Date(`${data.procedureDate}T${data.procedureTime}:00`).toISOString();

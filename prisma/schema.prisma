@@ -92,6 +92,10 @@ model ProcedureLog {
   procedureNotesFilePath String?
   followUp            String?
   notes               String?
+  procedurePacsLink   Json?
+  preProcedurePacsLinks Json?
+  followUpPacsLinks   Json?
+  workItemId          Int?
   procedureCost       Float?
   diagnosis           String
   createdAt           DateTime   @default(now())
@@ -122,6 +126,7 @@ model WorkItem {
   dateScheduled    DateTime?
   dateDone         DateTime?
   notes            String?
+  pacsLinks        Json?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
   createdBy        User?     @relation("WorkItemCreatedBy", fields: [createdById], references: [userID])

@@ -47,6 +47,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         dateScheduled: data.dateScheduled ? new Date(data.dateScheduled) : now,
         dateAdded: now,
         notes: data.notes || null,
+        pacsLinks: Array.isArray(data.pacsLinks) ? data.pacsLinks : null,
         createdById: userId || null,
       },
     });

@@ -68,6 +68,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (body.notDoneReason !== undefined) data.notDoneReason = body.notDoneReason || null;
     if (typeof body.displayOrder === 'number') data.displayOrder = body.displayOrder;
     if (body.notes !== undefined) data.notes = body.notes || null;
+    if (body.pacsLinks !== undefined) data.pacsLinks = Array.isArray(body.pacsLinks) ? body.pacsLinks : null;
 
     const before = await prisma.workItem.findUnique({ where: { id } });
     if (!before) return res.status(404).json({ message: 'Not found' });

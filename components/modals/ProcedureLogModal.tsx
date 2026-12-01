@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { FiClock } from 'react-icons/fi';
 import { normalizeHmsSex, openPacsForMrn, requestHmsLookup } from '../../utils/hmsBridge';
+import PacsLinksField, { PacsLinkItem } from '../common/PacsLinksField';
 
 const defaultForm = {
   procedureID: '',
@@ -21,6 +22,10 @@ const defaultForm = {
   refPhysician: '',
   followUp: '',
   procedureNotesFilePath: '',
+  procedurePacsLink: null as PacsLinkItem | null,
+  preProcedurePacsLinks: [] as PacsLinkItem[],
+  followUpPacsLinks: [] as PacsLinkItem[],
+  workItemId: null as number | null,
   // add other fields as needed
 };
 
@@ -961,6 +966,30 @@ export default function ProcedureLogModal({ open, onClose, onSave, onDelete, ini
                 rows={3}
               />
             </div>
+
+            <div className="form-group">
+              <PacsLinksField
+                mode="single"
+                label="Procedure PACS Study Link"
+                placeholderLabel="e.g. DSA / Biopsy / Ablation"
+                value={form?.procedurePacsLink}
+                onChange={(procedurePacsLink) => setForm((f: any) => ({ ...f, procedurePacsLink }))}
+                readOnly={viewOnly && !isEditing}
+              />
+            </div>
+
+            {((Array.isArray(form?.preProcedurePacsLinks) && form.preProcedurePacsLinks.length > 0) || !(viewOnly && !isEditing)) && (
+              <div className="form-group">
+                <PacsLinksField
+                  mode="multi"
+                  label="Pre-Procedure PACS Links (Appointment)"
+                  placeholderLabel="e.g. CECT / MRI / PET-CT"
+                  value={form?.preProcedurePacsLinks}
+                  onChange={(preProcedurePacsLinks) => setForm((f: any) => ({ ...f, preProcedurePacsLinks }))}
+                  readOnly={viewOnly && !isEditing}
+                />
+              </div>
+            )}
             
             <div className="form-group">
               <label className="form-label">Follow up</label>
@@ -975,6 +1004,16 @@ export default function ProcedureLogModal({ open, onClose, onSave, onDelete, ini
                   placeholder="Enter follow up details (optional)"
                 />
               )}
+              <div style={{ marginTop: 8 }}>
+                <PacsLinksField
+                  mode="multi"
+                  label="Follow-up PACS Links"
+                  placeholderLabel="e.g. 1-month CT / Follow-up USG"
+                  value={form?.followUpPacsLinks}
+                  onChange={(followUpPacsLinks) => setForm((f: any) => ({ ...f, followUpPacsLinks }))}
+                  readOnly={viewOnly && !isEditing}
+                />
+              </div>
             </div>
             
             <div className="form-group">

@@ -25,8 +25,24 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       },
     });
     if (!found) return res.status(404).json({ message: 'Not found' });
+
+    let linkedWorkItemPacsLinks: any = null;
+    if (found.workItemId) {
+      const wi = await prisma.workItem.findUnique({
+        where: { id: found.workItemId },
+        select: { pacsLinks: true },
+      });
+      if (wi?.pacsLinks) {
+        linkedWorkItemPacsLinks = wi.pacsLinks;
+      }
+    }
+
     const result = {
       ...found,
+      preProcedurePacsLinks:
+        Array.isArray(found.preProcedurePacsLinks) && found.preProcedurePacsLinks.length > 0
+          ? found.preProcedurePacsLinks
+          : linkedWorkItemPacsLinks || found.preProcedurePacsLinks,
       createdByObj: found.createdBy ? { name: found.createdBy.username } : null,
       updatedByObj: found.updatedBy ? { name: found.updatedBy.username } : null,
     };
@@ -78,6 +94,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (typeof data.patientAge === 'string') data.patientAge = parseInt(data.patientAge) || null;
       if (typeof data.procedureCost === 'string') data.procedureCost = parseFloat(data.procedureCost) || null;
       if (typeof data.refPhysician === 'string') data.refPhysician = parseInt(data.refPhysician) || null;
+      if (data.workItemId !== undefined) {
+        data.workItemId = data.workItemId ? parseInt(String(data.workItemId), 10) || null : null;
+      }
 
       // Combine date and time into ISO string for procedureDate
       if (data.procedureDate) {
