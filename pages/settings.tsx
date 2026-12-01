@@ -7,12 +7,14 @@ import { useAppSettings } from './_app';
 import { useRouter } from 'next/router';
 import BottomSheetModal from '../components/common/BottomSheetModal';
 import RequisitionSettingsTab from '../components/settings/RequisitionSettingsTab';
+import BrowserExtensionTab from '../components/settings/BrowserExtensionTab';
 
 const TABS = [
   { label: 'Physicians', value: 'physicians' },
   { label: 'Procedures', value: 'procedures' },
   { label: 'Requisitions', value: 'requisitions' },
   { label: 'Data Log', value: 'datalog' },
+  { label: 'HMS Extension', value: 'extension' },
   { label: 'About', value: 'about' },
   // Admin tab will be conditionally rendered
 ];
@@ -341,6 +343,7 @@ export default function SettingsPage() {
             {tab === 'procedures' && <ProcedureManagement />}
             {tab === 'requisitions' && <RequisitionSettingsTab />}
             {tab === 'datalog' && <DataLog navbarHeight={navbarHeight} />}
+            {tab === 'extension' && <BrowserExtensionTab />}
             {tab === 'about' && (
               <div>
                 <h3 className="mb-4">About IR Log</h3>
