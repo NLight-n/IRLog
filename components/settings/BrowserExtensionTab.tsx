@@ -1,5 +1,7 @@
 import React from 'react';
 
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
+const FIREFOX_INSTALL_URL = `${BASE_PATH}/api/extensions/firefox`;
 const GITHUB_XPI_URL =
   'https://raw.githubusercontent.com/NLight-n/ClarityMDT/main/clarity-hms-bridge/downloads/clarity-hms-bridge.xpi';
 const GITHUB_CHROME_ZIP_URL =
@@ -26,7 +28,7 @@ export default function BrowserExtensionTab() {
 
         <div className="flex flex-wrap gap-3">
           <a
-            href={GITHUB_XPI_URL}
+            href={FIREFOX_INSTALL_URL}
             className="btn btn-primary"
           >
             Install Firefox Extension
