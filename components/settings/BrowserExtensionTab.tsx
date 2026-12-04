@@ -1,10 +1,11 @@
 import React from 'react';
-import { useRouter } from 'next/router';
+
+const GITHUB_XPI_URL =
+  'https://raw.githubusercontent.com/NLight-n/ClarityMDT/main/clarity-hms-bridge/downloads/clarity-hms-bridge.xpi';
+const GITHUB_CHROME_ZIP_URL =
+  'https://raw.githubusercontent.com/NLight-n/ClarityMDT/main/clarity-hms-bridge/downloads/clarity-hms-bridge-chrome.zip';
 
 export default function BrowserExtensionTab() {
-  const router = useRouter();
-  const basePath = router.basePath || '';
-
   return (
     <div className="space-y-6">
       <div>
@@ -19,20 +20,20 @@ export default function BrowserExtensionTab() {
         <div>
           <h4 className="font-semibold text-base">Firefox Extension (Recommended)</h4>
           <p className="text-xs text-gray-500">
-            One-click installation for Mozilla Firefox (v0.1.4).
+            One-click installation for Mozilla Firefox (hosted on GitHub).
           </p>
         </div>
 
         <div className="flex flex-wrap gap-3">
           <a
-            href={`${basePath}/api/extensions/firefox`}
+            href={GITHUB_XPI_URL}
             className="btn btn-primary"
           >
             Install Firefox Extension
           </a>
           <a
-            href={`${basePath}/downloads/clarity-hms-bridge.xpi`}
-            download="clarity-hms-bridge-0.1.4.xpi"
+            href={GITHUB_XPI_URL}
+            download="clarity-hms-bridge.xpi"
             className="btn btn-secondary"
           >
             Download .xpi File
@@ -61,7 +62,7 @@ export default function BrowserExtensionTab() {
 
         <div>
           <a
-            href={`${basePath}/downloads/clarity-hms-bridge-chrome.zip`}
+            href={GITHUB_CHROME_ZIP_URL}
             download="clarity-hms-bridge-chrome.zip"
             className="btn btn-secondary"
           >
